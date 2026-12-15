@@ -37,7 +37,7 @@ html,body{height:100%;background:transparent;overflow:hidden;font-family:Inter,-
   .title{font-size:20px;line-height:26px}
 }
 @media (prefers-reduced-motion:reduce){.big{transition:none}}
-</style></head>
+:root{--w:min(calc((100vw - 48px)/3),calc((100vh - 30px)*9/16),340px)}@media (max-width:699px){:root{--w:min(72vw,300px,calc((100vh - 30px)*9/16))}}</style></head>
 <body><div class="wrap" id="root"></div>
 <script>
 const CFG={"kind": "hooks", "maxw": 340, "videos": [{"id": "count-me-in", "eyebrow": "Hook 01", "title": "Count Me In"}, {"id": "copy-paste", "eyebrow": "Hook 02", "title": "Copy &amp; Paste"}, {"id": "crown-on", "eyebrow": "Hook 03", "title": "Crown On"}]};
@@ -45,17 +45,7 @@ const BASE="https://hanadoolapp.github.io/media";
 const VOL=0.6;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
-function size(){
-  const W=document.documentElement.clientWidth||innerWidth;let H=(document.documentElement.clientHeight||innerHeight)-(CFG.capInside?0:30);if(H<120){H=(CFG.kind==='hooks'?Math.min(W*0.72,300):Math.min(W,CFG.maxw))*16/9}
-  let w;
-  if(CFG.kind==='hooks'){
-    if(W>=700){w=Math.min((W-48)/3,H*9/16,CFG.maxw)}
-    else{w=Math.min(W*0.72,300,H*9/16)}
-  } else if(CFG.fill){document.documentElement.style.setProperty('--w',W+'px');document.documentElement.style.setProperty('--h',H+'px');return}
-  else {w=Math.min(W,H*9/16,CFG.maxw)}
-  document.documentElement.style.setProperty('--w',Math.floor(w)+'px');
-}
-size();addEventListener('resize',size);try{new ResizeObserver(size).observe(document.documentElement)}catch(e){}[50,300,1000,2500].forEach(t=>setTimeout(size,t));addEventListener('load',size);
+function size(){}
 
 function makeCard(v,i){
   const item=document.createElement('div');item.className='item';
