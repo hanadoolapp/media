@@ -22,25 +22,30 @@ html,body{height:100%;background:transparent;overflow:hidden;font-family:Inter,-
 .big{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(14,11,22,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:grid;place-items:center;opacity:0;transform:scale(.9);transition:opacity .2s,transform .2s;pointer-events:none;z-index:2}
 .big svg{margin-left:3px}
 .card.held .big{opacity:1;transform:none}
-.card:focus-visible,.snd:focus-visible,.pp:focus-visible{outline:2px solid #c6ff3d;outline-offset:2px}
+.card:focus-visible,.snd:focus-visible,.pp:focus-visible,.nav:focus-visible{outline:2px solid #c6ff3d;outline-offset:2px}
 .ai.inside{position:absolute;left:0;right:0;bottom:12px;height:auto;z-index:2;color:rgba(255,255,255,.62);font-size:11px;text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none}
 .ai{height:var(--cap);display:flex;align-items:flex-end;justify-content:center;font:500 12px/16px Inter,sans-serif;color:#6f6787;letter-spacing:.01em}
-/* hooks grid */
-.grid{display:flex;gap:24px;justify-content:center;height:100%}
-.rail{display:none}
+/* hooks list: one list, the layout follows the width */
+.wrap{position:relative}
+.list{display:flex;gap:24px;justify-content:center;width:100%;height:100%}
 @media (max-width:699px){
-  .grid{display:none}
-  .rail{display:flex;gap:12px;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 0 0 0}
-  .rail::-webkit-scrollbar{display:none}
-  .rail .item{scroll-snap-align:start}
-  .rail .item:last-child{scroll-snap-align:end}
+  .list{justify-content:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .list::-webkit-scrollbar{display:none}
+  .list .item{scroll-snap-align:start}
+  .list .item:last-child{scroll-snap-align:end}
   .title{font-size:20px;line-height:26px}
 }
+.nav{position:absolute;top:calc((100% - var(--cap))/2 - 22px);width:44px;height:44px;border:0;border-radius:50%;background:rgba(14,11,22,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 8px rgba(0,0,0,.35);display:none;place-items:center;cursor:pointer;z-index:6;transition:opacity .2s}
+.nav.prev{left:6px}.nav.next{right:6px}
+.nav.off{opacity:0;pointer-events:none}
+@media (hover:hover) and (pointer:fine){.wrap.over .nav{display:grid}}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);pointer-events:none;z-index:4}
+.snd{border-radius:50%}
 @media (prefers-reduced-motion:reduce){.big{transition:none}}
-:root{--w:100vw;--h:calc(100vh - 0px)}</style></head>
+:root{--w:min(100vw,calc((100vh - 30px)*9/16),2000px)}</style></head>
 <body><div class="wrap" id="root"></div>
 <script>
-const CFG={"kind": "single", "maxw": 2000, "capInside": true, "radius": 0, "fill": true, "videos": [{"id": "promo"}]};
+const CFG={"kind": "single", "maxw": 2000, "videos": [{"id": "promo"}]};
 const BASE="https://hanadoolapp.github.io/media";
 const VOL=0.6;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -91,14 +96,38 @@ function refresh(){
   const o=S.cards[S.active];if(o&&!o.userPaused)play(o);
 }
 
+const CHEV_L='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV_R='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function setupRow(wrap,list){
+  const prev=document.createElement('button');prev.type='button';prev.className='nav prev';prev.setAttribute('aria-label','Previous video');prev.innerHTML=CHEV_L;
+  const next=document.createElement('button');next.type='button';next.className='nav next';next.setAttribute('aria-label','Next video');next.innerHTML=CHEV_R;
+  wrap.appendChild(prev);wrap.appendChild(next);
+  const over=()=>list.scrollWidth>list.clientWidth+2;
+  function upd(){
+    const o=over();wrap.classList.toggle('over',o);
+    prev.classList.toggle('off',list.scrollLeft<4);
+    next.classList.toggle('off',list.scrollLeft+list.clientWidth>=list.scrollWidth-4);
+  }
+  function step(dir){const it=list.querySelector('.item');const w=it?it.getBoundingClientRect().width+12:240;list.scrollBy({left:dir*w,behavior:reduce?'auto':'smooth'})}
+  prev.addEventListener('click',()=>step(-1));next.addEventListener('click',()=>step(1));
+  let t;
+  list.addEventListener('scroll',()=>{upd();clearTimeout(t);t=setTimeout(()=>{
+    if(!over()||!S.visible)return;
+    // the card lined up at the left edge (or the last one at the end) becomes the active one
+    let best=0,bd=1e9;const atEnd=list.scrollLeft+list.clientWidth>=list.scrollWidth-4;
+    S.cards.forEach(o=>{const d=Math.abs(o.item.offsetLeft-list.offsetLeft-list.scrollLeft);if(d<bd){bd=d;best=o.i}});
+    if(atEnd&&list.scrollLeft>4)best=S.cards.length-1;
+    if(best!==S.active)activate(best,false);
+  },140)},{passive:true});
+  addEventListener('resize',upd);try{new ResizeObserver(upd).observe(list)}catch(e){}
+  upd();setTimeout(upd,300);
+}
 function mount(){
   const wrap=document.getElementById('root');
-  const lists=CFG.kind==='hooks'?[document.createElement('div'),document.createElement('div')]:[wrap];
-  if(CFG.kind==='hooks'){lists[0].className='grid';lists[1].className='rail';wrap.appendChild(lists[0]);wrap.appendChild(lists[1])}
-  // build once per layout; hooks build twice (grid for wide, rail for narrow) but only one is shown
-  const wide=innerWidth>=700;
-  const target=CFG.kind==='hooks'?(wide?lists[0]:lists[1]):wrap;
-  CFG.videos.forEach((v,i)=>{const o=makeCard(v,i);target.appendChild(o.item);S.cards.push(o)});
+  let list=wrap;
+  if(CFG.kind==='hooks'){list=document.createElement('div');list.className='list';wrap.appendChild(list)}
+  CFG.videos.forEach((v,i)=>{const o=makeCard(v,i);list.appendChild(o.item);S.cards.push(o)});
+  if(CFG.kind==='hooks')setupRow(wrap,list);
   S.cards.forEach(o=>{
     ['play','pause','playing'].forEach(ev=>o.video.addEventListener(ev,()=>setState(o)));
     o.card.addEventListener('click',e=>{
@@ -117,14 +146,6 @@ function mount(){
   });
   // play only while this embed is on screen
   new IntersectionObserver(es=>{es.forEach(e=>{S.visible=e.intersectionRatio>=0.35});refresh()},{threshold:[0,0.35,0.6,1]}).observe(wrap);
-  // phone rail: the card snapped into view becomes the active one
-  if(CFG.kind==='hooks'&&!wide){
-    const rail=lists[1];
-    const io=new IntersectionObserver(es=>{es.forEach(e=>{
-      if(e.isIntersecting&&e.intersectionRatio>=0.75){const o=S.cards.find(x=>x.card===e.target);if(o&&o.i!==S.active&&S.visible)activate(o.i,false)}
-    })},{root:rail,threshold:[0.75]});
-    S.cards.forEach(o=>io.observe(o.card));
-  }
   syncMute();
 }
 mount();
