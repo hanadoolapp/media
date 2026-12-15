@@ -46,7 +46,7 @@ const VOL=0.6;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 function size(){
-  const H=innerHeight-(CFG.capInside?0:30), W=innerWidth;
+  const W=document.documentElement.clientWidth||innerWidth;let H=(document.documentElement.clientHeight||innerHeight)-(CFG.capInside?0:30);if(H<120){H=(CFG.kind==='hooks'?Math.min(W*0.72,300):Math.min(W,CFG.maxw))*16/9}
   let w;
   if(CFG.kind==='hooks'){
     if(W>=700){w=Math.min((W-48)/3,H*9/16,CFG.maxw)}
@@ -55,7 +55,7 @@ function size(){
   else {w=Math.min(W,H*9/16,CFG.maxw)}
   document.documentElement.style.setProperty('--w',Math.floor(w)+'px');
 }
-size();addEventListener('resize',size);
+size();addEventListener('resize',size);try{new ResizeObserver(size).observe(document.documentElement)}catch(e){}[50,300,1000,2500].forEach(t=>setTimeout(size,t));addEventListener('load',size);
 
 function makeCard(v,i){
   const item=document.createElement('div');item.className='item';
